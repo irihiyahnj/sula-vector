@@ -12,9 +12,9 @@ Every view is a pure function of that folder. No daemon, no state directory,
 no vendor. The same shape covers a code repository, a synced folder of
 company documents, and a personal project.
 
-**Current release: v1.6.0** (2026-10-24). Convention `1.5`; every older
+**Current release: v1.7.0** (2026-11-07). Convention `1.5`; every older
 fragment still parses.
-[Changes and upgrade steps](tools/sula_vector/RELEASE-NOTES.md#v160--recall-by-meaning-and-each-turn-knows-whose-it-is)
+[Changes and upgrade steps](tools/sula_vector/RELEASE-NOTES.md)
 
 ---
 
@@ -31,6 +31,9 @@ runs one command and gets:
    to look up anything else: `skills/recall.py` lists the records under a topic
    for the agent to choose by meaning, traces any record to what replaced it,
    the rules citing it and the dialogue of its turn, and matches literal terms.
+   When a term occurs only in a current rule, recall follows that rule's cited
+   source and labels the result (`matched_via_rule` in JSON), so an indirect
+   hit is never passed off as a literal match.
    Writers file each record under a topic once; nothing is indexed or stored.
 
 Every turn ends with `turn.py`, which keeps the dialogue on the machine and

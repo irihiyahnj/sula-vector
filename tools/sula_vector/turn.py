@@ -32,9 +32,11 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from uuid import UUID, uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from append import append_fragment
+from coordination import project_lock
 from render import (TRANSCRIPT_KIND, lane_of, load_fragments, render_changes_summary_block,
                     session_of, turn_fragments)
 
@@ -67,6 +69,10 @@ VALUE_PATTERNS = [
         r"private[_-]?key|auth[_-]?key)[a-z0-9_.-]*[\"']?\s*[:=]\s*[\"']?)"
         r"(?![<$*\[{])(?!\d+\b)([^\s\"'`,;)]{6,})()"
     ),
+    # Exact credential field names also protect short and all-numeric values;
+    # do not mistake max_tokens=1024 for a credential.
+    re.compile(r"(?i)(\b(?:[a-z0-9]+_)*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\"']?\s*[:=]\s*[\"']?)(?![<$*\[{])([^\s\"'`,;)]+)()"),
+    re.compile(r"((?:密码|口令|密钥|令牌|凭据)\s*(?:是|为|[:=：])\s*[\"']?)(?![<$*\[{])([^\s\"'`，。,；;]+)()"),
 ]
 
 
@@ -95,32 +101,58 @@ def git_root(root: Path) -> Path | None:
     return None
 
 
-def ensure_local_only(root: Path) -> str:
+def ensure_local_only(root: Path, target: Path | None = None) -> str:
     """Make sure git will never pick up a transcript; return how that holds.
 
     The ignore line is written even without git, so a later `git init` cannot
     sweep the transcripts into the first commit.
     """
+    probe_only = target is None
+    target = target or root / "fragments" / "2000-01-01T00-00-00Z--transcript-probe.md"
     ignore = root / ".gitignore"
     text = ignore.read_text(encoding="utf-8") if ignore.is_file() else ""
     if IGNORE_LINE not in text.splitlines():
         prefix = "" if not text or text.endswith("\n") else "\n"
         with ignore.open("a", encoding="utf-8") as handle:
             handle.write(f"{prefix}# Sula transcripts stay on this machine\n{IGNORE_LINE}\n")
-    if git_root(root) is None:
-        return "no git"
     if shutil.which("git") is None:
-        return "git-ignored"
-    probe = "fragments/2000-01-01T00-00-00Z--transcript-probe.md"
-    try:
-        result = subprocess.run(["git", "-C", str(root), "check-ignore", "-q", probe],
-                                capture_output=True, timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        return "git-ignored"
+        raise RuntimeError("cannot confirm transcript isolation: git is unavailable")
+    folder = target.parent.resolve()
+
+    def git(*args: str):
+        try:
+            return subprocess.run(["git", "-C", str(folder), *args],
+                                  capture_output=True, timeout=30, text=True)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise RuntimeError(f"cannot confirm transcript isolation: git failed: {exc}") from exc
+
+    repo = git("rev-parse", "--show-toplevel")
+    if repo.returncode:
+        if repo.returncode == 128 and git_root(folder) is None and "not a git repository" in repo.stderr.lower():
+            return "no git repository; future git isolation unverified"
+        raise RuntimeError("cannot confirm transcript isolation: git repository check failed")
+    tracked = git("ls-files", "-z", "--", ".")
+    if tracked.returncode:
+        raise RuntimeError("cannot confirm transcript isolation: git ls-files failed")
+    for name in filter(None, tracked.stdout.split("\0")):
+        path = folder / name
+        if "--transcript-" in path.name:
+            raise RuntimeError("cannot confirm transcript isolation: a transcript is already tracked")
+        if path.is_file():
+            try:
+                head = path.read_text(encoding="utf-8").partition("\n---\n")[0]
+            except (OSError, UnicodeError) as exc:
+                raise RuntimeError(f"cannot inspect a tracked fragment: {exc}") from exc
+            if re.search(r"(?m)^kind:\s*['\"]?transcript['\"]?\s*$", head):
+                raise RuntimeError("cannot confirm transcript isolation: a transcript is already tracked")
+    # Ask about the exact path that will be opened, ignoring tracked state;
+    # reverse rules and repository-wide/global rules are respected.
+    result = git("check-ignore", "--no-index", "-q", "--", target.name)
     if result.returncode == 1:
-        raise RuntimeError(f"git would track transcripts here despite `{IGNORE_LINE}` in "
-                           f"{ignore}; a later rule re-includes them. Fix .gitignore first.")
-    return "git-ignored"
+        raise RuntimeError(f"git would track the transcript despite `{IGNORE_LINE}` in {ignore}")
+    if result.returncode != 0:
+        raise RuntimeError("cannot confirm transcript isolation: git check-ignore failed")
+    return "git-ignored (preflight path only)" if probe_only else "git-ignored"
 
 
 def summary_line(text: str) -> str:
@@ -138,38 +170,57 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-judgment", default="", metavar="WHY",
                    help="why this turn recorded no judgment (needs --since)")
     p.add_argument("--author", default="")
+    p.add_argument("--turn-id", default="", help="UUID shared by retries of this turn")
     args = p.parse_args(argv)
     args.since = (args.since or "").strip()
     reason = " ".join(args.no_judgment.split())
     if reason and not args.since:
         p.error("--no-judgment needs --since: without the session the turn cannot be told apart")
+    if args.turn_id and not args.since:
+        p.error("--turn-id needs --since")
+    try:
+        turn_id = str(UUID(args.turn_id)) if args.turn_id else str(uuid4())
+    except ValueError:
+        p.error("--turn-id must be a UUID")
 
     root = Path(args.project_root).resolve()
     fragments_dir = root / "fragments"
     if not fragments_dir.is_dir():
         print(f"no fragments/ in {root}", file=sys.stderr)
         return 2
-    text = "" if sys.stdin.isatty() else sys.stdin.read().strip()
-    if not text:
+    text = "" if sys.stdin.isatty() else sys.stdin.read()
+    if not text.strip():
         print("nothing to record: pass the user's message and your reply on stdin", file=sys.stderr)
         return 2
-    turn = turn_fragments(load_fragments(fragments_dir), args.since) if args.since else []
-    # Only this session's own signature counts: an unsigned judgment in the
-    # window may be another agent's, and counting it is the cross-claim this mark exists to stop.
-    judged = any(lane_of(f) == "judgment" and session_of(f) == args.since for f in turn)
     try:
-        where = ensure_local_only(root)
-        body, hidden = redact(text)
-        fields = {"kind": TRANSCRIPT_KIND, "summary": summary_line(body), "author": args.author,
-                  "session": args.since, "redacted": hidden,
-                  "no_judgment": "" if judged else reason}
-        append_fragment(fragments_dir, "transcript", fields, body)
+        with project_lock(root, "turn"):
+            frags = load_fragments(fragments_dir)
+            turn = turn_fragments(frags, args.since) if args.since else []
+            judged = any(lane_of(f) == "judgment" and session_of(f) == args.since for f in turn)
+            body, hidden = redact(text)
+            existing = [f for f in frags if f.kind == TRANSCRIPT_KIND and f.get("turn_id") == turn_id]
+            if existing:
+                if session_of(existing[0]) != args.since or existing[0].body != body:
+                    raise RuntimeError("turn ID already exists with different dialogue")
+                print(f"[sula] turn already recorded (idempotent retry, turn {turn_id})")
+                return 0
+            fields = {"kind": TRANSCRIPT_KIND, "summary": summary_line(body), "author": args.author,
+                      "session": args.since, "redacted": hidden, "turn_id": turn_id,
+                      "no_judgment": "" if judged else reason}
+            checked = []
+            def check(target):
+                checked.append(ensure_local_only(root, target))
+            append_fragment(fragments_dir, "transcript", fields, body, mode=0o600, before_publish=check)
+            where = checked[-1]
     except (OSError, ValueError, RuntimeError) as exc:
         print(f"[sula] turn NOT recorded: {exc}", file=sys.stderr)
         return 2
 
     tail = f", {hidden} secret(s) redacted" if hidden else ""
     print(f"[sula] turn recorded ({len(body)} chars, {where}, stays on this machine{tail})")
+    print("[sula] judgment record: " + ("present" if judged else "not present") if args.since
+          else "[sula] judgment record: not determined (no session)")
+    print("[sula] structural check: not run by turn.py")
     if args.since:
         if turn:
             print(render_changes_summary_block(turn, args.since))

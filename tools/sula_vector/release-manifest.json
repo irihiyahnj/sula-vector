@@ -1,0 +1,289 @@
+{
+  "compatible_bases": {
+    "AGENTS.md": [
+      "04809402e74d0817b0f5440dd43fcb5dcc0fa63a6190a5350920e63e8f84da45",
+      "1fdf2282358623c07388bc6d7c7ea7df4db616620f92d66fae26dacb2f1991fc",
+      "4022cd622ea43dbabe8bceaefd7f48d346f4c929b716f09cfec0a0da869df7f4",
+      "519aa0bce3b7e7e705243c66adae8a325259b92394b34550cf30426a670b84aa",
+      "840577734e8ec3b2cfc7607cc99a627fc67c75f05ec17961a73739fc6287458f",
+      "be763aafd8430dae8caf3f09c0ba86f12c12eb40dc248b913e8d43d2179fa506",
+      "c94ae3018d289d236fae3b5496f3990e6d9f245e4219de04581e5671482ad939",
+      "ce43c1bb3575a686819afe1c07ff4e00e4a961b1ca6d14c84bf1edb6e03c81de",
+      "d11d20caa8bc6c3b8d53c24ab90cb3e64f84d12cf0d5db863aa4a06723e87b1e",
+      "ef65de713dd24f29f352034cdb82f36512413227faaa568f0ab2e601200d633c"
+    ],
+    "README.md": [
+      "07cc4c5033b291b18c01d703a3a692c0525032abc0e66f961b556bfa6a3af27b",
+      "5b721cc8e3b60afc5308b3ba78f08f7092122d958a99526af8286efc05532feb",
+      "8c33307414aad3f117d8facb34ff2533e09cb76078d024406a88b945fa2fda7d",
+      "8ddead9d5e16d54a96d6d369ba9a338b2f1a7a98f23bc2cd3efb7b74fc993e14",
+      "95d19b17e76d364dad16e62260499b4a2ec6211a3897f8470c0134d6dd2a09f6",
+      "9c750efb956a23ad4fd48c5852ae7a050239b5319875cde8c96a2fa2ad4b7451",
+      "d6da310cf8fdbbfec81c2d34eb509f34cc5edc669fe27ea245d551aa87093858",
+      "f79e617a2f7d36647f9619cdca1018d8a0113ae55dc78cf5bad21147f3992da1"
+    ],
+    "RELEASE-NOTES.md": [
+      "0038a1af6bc832625a90428333ab5cabcca79fed81d01ddf552b39df6512d7e5",
+      "063585ebbd1262198cda4649a42b31fa791d7bb617ca4df4f6a4a423d30859ae",
+      "17d54bc6e7db60cc1b0746f966a9015d456c20b622b5a6f357214daa160d90b8",
+      "51cc71753f65bdfbabf605bf5eed1570440f36fb3ec5c8fcdb1ddbc152d3ca1b",
+      "693e1d3b32db6c7ce0776161eb758a0760d066ad65a280e318f1a1dbfd35cc1d",
+      "73e3744606fb64cd31b080b58c964a03d349d64cab2f4b651e65678f67dba3b5",
+      "7e7cfbed9e01e9f204702fe1e34cd0dffe497baa976f37e20430d244472fbbd0",
+      "8cc832fdc02467f208e5eafdf09378fd57ae1c52d1a1639ea78da49dd0520132",
+      "addd16f5958a3593d8d3e8f06e2d6891208359f6589d396efbe6b4f09b3cbe72",
+      "b6af454f670bca13d1adeeb80937a2f1a9b718d461a67e6994245723cf1b07af",
+      "d440098590b4583d605e9222ed90d327bf66524c0139a76757bb5b4b3916acd2",
+      "efbbf758a524a300e7797687e2650a8dccd9b3a22e052387732ed0643083f6fc"
+    ],
+    "append.py": [
+      "52748c1f60b7d903195f09e385c5621bba10d0f7c94abf1415aa1dcc8d366ab7",
+      "8389aaa75d370fbbca7fcd9756018816984170867da9c6523b4e5521e4aaccfc",
+      "de07a7438f5afc81d039676c65bb9807ca2d20278ae5ce5d8c5267cb6797abe1",
+      "df60378e0176112dfab6561cd86dd1454e4e12aa299c9f20dfbf308edeae97b7"
+    ],
+    "capture.py": [
+      "b44940f7fd55e91cb33117dce8cbddbdda658c9bdee11cc222dc052761392a10",
+      "fedededc6b9a7fb5eb66f66d493f0c8f22dc673d936584458ae5251cf56cd36f"
+    ],
+    "catalog.py": [
+      "b68cc227701fafc0fae46666654985713397b3b7d2479b1a5b18c205231032b2"
+    ],
+    "coordination.py": [
+      "2504d3bcc9aa2ceb823c08b0099c8da60abe0b63709a953a0efa1448627e3221"
+    ],
+    "example/AGENTS.md": [
+      "3ae53404862ee14cbf958f1854b214406685e06cd086e7993442bb4bf9626f2c",
+      "49e99b95ed39eeb16429c18f9fbfe7430b986603a8e8159285e7bc1c781a3bbc",
+      "f6399c4f2445be37f087f6cbf2a34664f30dd99b39f7cda9d93db74ebce4a077"
+    ],
+    "example/fragments/2026-04-12T10-00-00Z--fact-contract-signed.md": [
+      "3f83d047f5e3d093240b68db67208c360557d23d63fe4e960525fc30e4636fe7"
+    ],
+    "example/fragments/2026-04-15T03-00-00Z--decision-monthly-cadence.md": [
+      "b19fd556fadfce00d2e2cbac75cef1fbdb50a43dd35b6498fa6cb8ccf90ab09f"
+    ],
+    "example/fragments/2026-04-18T09-30-00Z--artifact-intake-source.md": [
+      "14f2fc6bf834f449584c464903da407b7b2e8e5a4fadbae368dcde046edd726e"
+    ],
+    "example/fragments/2026-05-01T08-00-00Z--turn-chief-of-staff-1.md": [
+      "bff560dc6a0a1443880721db5f95e0ab7a8a371c89a1d2a9f7ce918305e12c8a"
+    ],
+    "example/fragments/2026-05-10T14-00-00Z--goal-q3-renewal.md": [
+      "a17ad5e81a1b0c52ce8542abfac9a8c4c1430e84bb3b4b1f3172ac53dcc47085"
+    ],
+    "example/fragments/2026-05-15T12-00-00Z--intent-refactor-auth.md": [
+      "4b497b17f104207eeeba7252d631398efc7baa03135cb7d13495c4d61a56799c"
+    ],
+    "example/fragments/2026-05-22T08-00-00Z--verification-fact-auth-tests-pass.md": [
+      "0104baacb0c73a6269bed1b57e62e39dd901f4c06227cd407a388da9e2afc7fc"
+    ],
+    "example/fragments/2026-05-22T15-00-00Z--annotation-spacing.md": [
+      "c8985194283c096afdad7b3327c1480f53201f5a34d5e06cb739a5822b83e3d5"
+    ],
+    "example/fragments/2026-05-23T04-50-00Z--principle-tier-A-highest-rule.md": [
+      "0d3fb0a914b764b724ca0da5dc091617a0285877024512773a0e90ff49ceab0f"
+    ],
+    "example/fragments/2026-05-23T04-50-00Z--principle-tier-B-invariants.md": [
+      "7c00f4e69c0c6f98963e4848b17f8ff7a9dca2011881996c0b01be3f4ee7d70f"
+    ],
+    "example/fragments/2026-05-23T04-50-00Z--principle-tier-C-aesthetics.md": [
+      "383f388a3c45aa0137e391e10accc066f8ab685913bd13ea140b5748cbd6b6b7"
+    ],
+    "example/fragments/2026-05-23T04-50-00Z--principle-tier-D-discipline.md": [
+      "ed57a2837e2cb70965b0dedebd7a925dcf9114d02594a3f3848e1a8becd4f66f"
+    ],
+    "example/fragments/2026-05-23T04-50-00Z--principle-tier-E-anti-patterns.md": [
+      "b379abc7c2f799f0adf66a7616cbbe3eaf5ef677063c8709520ffea38ae66457"
+    ],
+    "example/fragments/2026-05-24T09-00-00Z--witness.md": [
+      "aa0622439a3be76f44a4d7f22b0460f0ce547c4b9482e50ba44a1f707e61caa8"
+    ],
+    "example/fragments/2026-05-24T09-05-00Z--decision-session-shim-retired.md": [
+      "f15127964b6c7aa0bc6bcefcdfee8d27fce06c9a196d856add9664c4d952eb13"
+    ],
+    "example/fragments/2026-10-05T09-52-29.472407Z--rules-53fe05678b334890ba72cc811b6b717f.md": [
+      "411d58a5ddeefe41ec27931860d20b0faf2f5f0c4feefb5a681df571a58d6e15"
+    ],
+    "make-release-manifest.py": [
+      "319c5fc8bd0065738c90b51e16adcfad876730e0e1bb5de476c55e8bdc7b7207",
+      "ab0898c3e12d5b149c1a08dbb656146baed65bb6944a40081fe639391c1dbcce"
+    ],
+    "migrate.py": [
+      "3a9d5fc69cd945c3c98e59dd440eef0471df6edc6dbce0d9cf0b82047ea48d84",
+      "41e24c75ae4d7d30b50f42bb2d4a864af3cdf33ec443d9b058e88a7effb0c85b",
+      "74123db9b55e55ed16f3c2e2f41c19eabc348e17044b9249f65e4f7db5a6a8cb",
+      "7567c04a2d7e8783241f0d9d973c995f7d8ed2b771d11b642d9576095d08edcc",
+      "76a9b9235f1246d5f4cc3b778475f11d628b810a7c84088bbc3308b5254f6f6f",
+      "7c135824e6882f91bf7cde3bdca217bc603aba7ec65c71c4828417671fffa817",
+      "80e230debf6671a5206ad8900c547daacfb323bab40391437e9f175dc7c49718",
+      "8da59955ecfd22bd9df05c9f3294dc583c2461edf45a9460860f569e174b59be",
+      "94d0a0531309b45f3aab2e55651c66a662e07a5bd1fdb67728138a7493dda251",
+      "b4398e875a2075caa10db06093a65915f997121107344087ae925586e38b59ef",
+      "c70533fe2bca2fa4eb70c19939088f87379bf69aaf71006b280a746453344ba7",
+      "ca465c346b7c1d145079dd5890452854b3afc6613096cc3843eddaa23320964d",
+      "fd4cf4d36b0ff2aca624000ddc0e0e4c474ae2852f1211efe1bc5269cf1d80bd"
+    ],
+    "note.py": [
+      "47ddace367b7610c92e01eb13d85e9363b37b3c44a2749cceeb0a747ecd56e64",
+      "60770c1d3832870a8a6c6a2a88d74116ab4bbd853caaa4e106b33a71f237f9a2",
+      "69031b55176d981fcee91646a0fc35fef02102ae91a7b9bd8959dad5f2836250",
+      "8714fb1798b9dab462329424a490b5cdad04f0988a912535ab1ea262d035c2a2",
+      "a9e6ee923b58aaeb909cf209c435859d67d57f2027f5408b25429b287dd9141e",
+      "cc2c51722f3f7534659146997136a1286689bb2693da30a8da7434a417619c44",
+      "ea046cf886cc243364a889d5129ddfad6c5cc996c8820c88b059b0f534c83ca1",
+      "f7f9afdd251837b63fa6f56f99f670ff0a87a1ee49f0c880618fbde7fd1ef757"
+    ],
+    "render.py": [
+      "053f235236a7ac37d411748f4ad4711f6aa85d6f762e7fd44364da9e07a79ee1",
+      "0e8d5cf6471a3ea088037cd7746f39ba275b24e6f88281b98c283b975c99d413",
+      "3f86d6b09af04810186a79f7ac1efbcc6770b06d0fab021b907298c8e0a2bc35",
+      "40a24d48416791744c217b02a62dd7853fd9301f3bfcfc8e1f7e40f7a437a407",
+      "5c406a3121ea468a6ba0bf0b7ca7624e6bb17ca240d0b45be17d397437b4c9ef",
+      "73199b070eeabb6f3114d5f5aa36651259968d2e602eceba3d6db5c464488496",
+      "752d4c2ecbdc1056fe4a2711c56b0bd82ffdf94ea1aea2a79913dc2890a65970",
+      "9730b81c68ae70384dcaa2f0806e9d150d84525e77dbfc7da777c40c2d0ea0b1",
+      "aa4ea5730b828aa361d18ec39ff6a9a914ff82b5724a84c5411e4749dfe64209",
+      "be969a01c2724072ff7ede254cfb832776786ede70268055eaefc4b0241e5dd2",
+      "c4df97d5fe9dba25f0cbe94b7cab35ad2f0a4ea38fc1e99423523baa522c256a"
+    ],
+    "rules.py": [
+      "8c52910d1001fed4503741634d8791c2853e14edd436ca1079895f282ec37962",
+      "936cdc0f7c4f62f3f337f726244f2dfa276446b58ed8740a9fb49e200f7742e9",
+      "a783e541205536c83607f35b4cdbe279b75397a65ef2bb5d0be406d6dfdc29d9"
+    ],
+    "session.py": [
+      "a52afffe6b2abea46fbaf42f3a2445493728239b191f0fff38329a37796ef1e8"
+    ],
+    "skills/README.md": [
+      "29377cbcd2655ad5f7184fb6247651620d2e204ba656a4ffe912d1ce2779b4b6",
+      "86fcf9c5de21a689cf1bc64a2722e43066dfad709973e0eb98c8f60543c4cd43",
+      "92bc72ac3cea8e8836c499cf56cb6a5e7e865fcfc54e3424f5c528d352994683",
+      "934ec6d27eb01b6f0520c3ebeb002885eb990cfdc41c5bff7fc492e469aa5449",
+      "ce1ca877f993517886a7e1562e3d473c19ae73ce0bf093e4dd980ea6d74b059f"
+    ],
+    "skills/recall.py": [
+      "1af2fd8d711da0204c2dfab13f7fd551c02658b2233662ae907aee610821e8c9",
+      "6baa57b45d55ba3fffbb73adb8b844daa808a8b7b95103ed1d6447fe379b2259",
+      "ff0432cf0eaa99c5a5b2999f5d23c3dde06a3ff2f21667854fd362920233ee6e"
+    ],
+    "skills/verifier-shell.py": [
+      "6c42ced71361439231c75967d58661248fac2e1309e3f97aa0db33c85892f500",
+      "b66169ff1777cc931ceb7cf8d9e1f13bc02e1c76e3961d0daf8662bfc24cd408",
+      "f9e4b5e638e51dbe5d015f0b854638e55ff66fbe0a40587bf1a5dae7dd928ae8"
+    ],
+    "skills/witness.py": [
+      "6ee2b4926faf7319e52f4cbbbdd1fca1fd5a1f14778d14d0c93cee575b7d73c1",
+      "73a2ef6284e7df93ae6713def56c382db4e3af457ee5e5d30808219ba3e765a6",
+      "be8589c1b9d1318bba8a4b98577c067ca973df7d8f42cba57d549789ddf53a90",
+      "d1d78d69b74b358f987f4363b1d91dab5c1720ab550425de0f752f28d4083324",
+      "e3ff7877cc9490efe18b454265dbec1884367cd25bc9ea1a0c83a49f2aa6c4f5"
+    ],
+    "status.py": [
+      "1a32963275945667afd6794a39c142abe401165702ad912f8d8eefb2be4820eb"
+    ],
+    "tests/handoff_scenarios.py": [
+      "e600c10290df92ab869b212f6641eca4f67c8f5eea76407e3ffc9abf2bdeaecc",
+      "f1fc3b2048fcba62c7ada09e852a364283e0efd4d70816d9da16b21dc35da8ad"
+    ],
+    "tests/test_optimizations.py": [
+      "914f2c6f1ff3338a4d77190e39067f28ce776168a09d9037d4e4a3e3c67f5f1e"
+    ],
+    "tests/test_recall.py": [
+      "367e3defe9f951601686cb82a0eeaa6a4b34212b73dd7e9dcc1568f7b7351761",
+      "89b63b71baa165d36389afebb6b194104fb0405210f2e0995ae52bcb89831c8f",
+      "d27f29f7c834709cdbb983b64bf7df75415ab7f130af35255808565a5985b86c"
+    ],
+    "tests/test_release.py": [
+      "f5318ebf95f7b81b19e5ae520855d244fbdd4c25d7b63105a0d7cfe519145904"
+    ],
+    "tests/test_reliability.py": [
+      "023c400b41aa02023a1b7937f3a72d03f07358528c045ca5de0f42006fcddc05",
+      "5743be2e211a2d0ff66d86fb6c86f6664c426cfff09c38846f662b08c66ec5e4",
+      "d47f295c522a705a6b9478a1e166117efc41d1e5d94dfcc4a0fcb9db5e87a217"
+    ],
+    "tests/test_rules.py": [
+      "03f2cf883bbd538988f709bf9b9ba81c72e1ec6519648f120f47a5e64e9352ea"
+    ],
+    "tests/test_sula_vector.py": [
+      "0111c5a0ab12d18c2e4bff7b6dcaa79da8d38585d3ff6dc1693b519a8ba6846c",
+      "40e5f779af44ec8e625a9aadede6996c946f46e3f969e7defcee3a5aa3dc52da",
+      "5ff2cf01aae65edb5e851c5fa4bfe9a4ae4b562caa7e78895e29aa3a56b5cf59",
+      "63f25ac4fb6d43f44339e4b2f679ee50fc48bb51d75cfe1d51bb8beb406825c6",
+      "6446e6b7bb10e1a96f6928add596e3aa3fc248ed43caeb5fdc270ed1aec0a4b9",
+      "735275f8523518e5d9f79bb4bccb5a55dbfd53ec2e96287923284a89c7a93c1b",
+      "afaa9bab3946f2cb55a4911c1922f72c7f3e8e91d6c0eb9c528e0df8a26b1124",
+      "d0de1a1e5f9d6da6e5d0503b7414e25e0e928d723ae2d8b43a410570b23344fa",
+      "d1fc0522e9e7a0f7da6482027a89d8d70c035a98b8a216fd5d2367249b0b9bad"
+    ],
+    "tests/test_turn.py": [
+      "7d2a0f194270006d90ad555871a9e086359e3b98701e4bb835eb14a7b97b003d",
+      "cf62a73000cce641d9ff6e24183f1b111ea4f317ec8b7a19646ce0f4ef6e2007"
+    ],
+    "turn.py": [
+      "2db6e6d25f5a078d488056709d5e0582938992ca79d9d1da21715c240e2a870a",
+      "5373db1c2199e0cfc9145d55b9dead4c8f830bc1b68f6985b1eafa8a6719847f",
+      "db85d580b4857d09d1b834797962d700cf19f3f42ded3f70ff1126ab4a470e14"
+    ],
+    "update-from-canonical.sh": [
+      "07a1e7c68e46a08ecf583c5ed8bb93a8c2be36d0d2bb95c3809e4e053e76d19b",
+      "8371b667e5b4a5641e7863e30f1eb9b96c5bcd5580296cbf3d70b6db6cd1b0c1",
+      "b5b3d984e2c4626bd0f41cee25397125d8ac90f97745d70d03fc04195c8df03b",
+      "e0044bff091477b1e232960e9a5637808bf9f4d79c853ba66602f3789e19ebcc"
+    ],
+    "upgrade.py": [
+      "b2470ff6a75db8568373765d6058c788a73122d6f74ea22456e32b4162893937"
+    ]
+  },
+  "convention_version": "1.5",
+  "files": {
+    "AGENTS.md": "1fdf2282358623c07388bc6d7c7ea7df4db616620f92d66fae26dacb2f1991fc",
+    "README.md": "07cc4c5033b291b18c01d703a3a692c0525032abc0e66f961b556bfa6a3af27b",
+    "RELEASE-NOTES.md": "7be3b58721e6c4a0453de9631aa5ab1c9aefe076ae10b5b495688e0ef55e3f23",
+    "append.py": "52748c1f60b7d903195f09e385c5621bba10d0f7c94abf1415aa1dcc8d366ab7",
+    "capture.py": "b44940f7fd55e91cb33117dce8cbddbdda658c9bdee11cc222dc052761392a10",
+    "catalog.py": "b68cc227701fafc0fae46666654985713397b3b7d2479b1a5b18c205231032b2",
+    "coordination.py": "2504d3bcc9aa2ceb823c08b0099c8da60abe0b63709a953a0efa1448627e3221",
+    "example/AGENTS.md": "49e99b95ed39eeb16429c18f9fbfe7430b986603a8e8159285e7bc1c781a3bbc",
+    "example/fragments/2026-04-12T10-00-00Z--fact-contract-signed.md": "3f83d047f5e3d093240b68db67208c360557d23d63fe4e960525fc30e4636fe7",
+    "example/fragments/2026-04-15T03-00-00Z--decision-monthly-cadence.md": "b19fd556fadfce00d2e2cbac75cef1fbdb50a43dd35b6498fa6cb8ccf90ab09f",
+    "example/fragments/2026-04-18T09-30-00Z--artifact-intake-source.md": "14f2fc6bf834f449584c464903da407b7b2e8e5a4fadbae368dcde046edd726e",
+    "example/fragments/2026-05-01T08-00-00Z--turn-chief-of-staff-1.md": "bff560dc6a0a1443880721db5f95e0ab7a8a371c89a1d2a9f7ce918305e12c8a",
+    "example/fragments/2026-05-10T14-00-00Z--goal-q3-renewal.md": "a17ad5e81a1b0c52ce8542abfac9a8c4c1430e84bb3b4b1f3172ac53dcc47085",
+    "example/fragments/2026-05-15T12-00-00Z--intent-refactor-auth.md": "4b497b17f104207eeeba7252d631398efc7baa03135cb7d13495c4d61a56799c",
+    "example/fragments/2026-05-22T08-00-00Z--verification-fact-auth-tests-pass.md": "0104baacb0c73a6269bed1b57e62e39dd901f4c06227cd407a388da9e2afc7fc",
+    "example/fragments/2026-05-22T15-00-00Z--annotation-spacing.md": "c8985194283c096afdad7b3327c1480f53201f5a34d5e06cb739a5822b83e3d5",
+    "example/fragments/2026-05-23T04-50-00Z--principle-tier-A-highest-rule.md": "0d3fb0a914b764b724ca0da5dc091617a0285877024512773a0e90ff49ceab0f",
+    "example/fragments/2026-05-23T04-50-00Z--principle-tier-B-invariants.md": "7c00f4e69c0c6f98963e4848b17f8ff7a9dca2011881996c0b01be3f4ee7d70f",
+    "example/fragments/2026-05-23T04-50-00Z--principle-tier-C-aesthetics.md": "383f388a3c45aa0137e391e10accc066f8ab685913bd13ea140b5748cbd6b6b7",
+    "example/fragments/2026-05-23T04-50-00Z--principle-tier-D-discipline.md": "ed57a2837e2cb70965b0dedebd7a925dcf9114d02594a3f3848e1a8becd4f66f",
+    "example/fragments/2026-05-23T04-50-00Z--principle-tier-E-anti-patterns.md": "b379abc7c2f799f0adf66a7616cbbe3eaf5ef677063c8709520ffea38ae66457",
+    "example/fragments/2026-05-24T09-00-00Z--witness.md": "aa0622439a3be76f44a4d7f22b0460f0ce547c4b9482e50ba44a1f707e61caa8",
+    "example/fragments/2026-05-24T09-05-00Z--decision-session-shim-retired.md": "f15127964b6c7aa0bc6bcefcdfee8d27fce06c9a196d856add9664c4d952eb13",
+    "example/fragments/2026-10-05T09-52-29.472407Z--rules-53fe05678b334890ba72cc811b6b717f.md": "411d58a5ddeefe41ec27931860d20b0faf2f5f0c4feefb5a681df571a58d6e15",
+    "make-release-manifest.py": "698b682b29bc1a36dd81775242c28a1f39930196221019511b859cf1505b7940",
+    "migrate.py": "80e230debf6671a5206ad8900c547daacfb323bab40391437e9f175dc7c49718",
+    "note.py": "47ddace367b7610c92e01eb13d85e9363b37b3c44a2749cceeb0a747ecd56e64",
+    "render.py": "fe44a1ad9e0960068290e05e67c9e089cc1c92ed74e6b17236c07154f3c14c73",
+    "rules.py": "a783e541205536c83607f35b4cdbe279b75397a65ef2bb5d0be406d6dfdc29d9",
+    "session.py": "a52afffe6b2abea46fbaf42f3a2445493728239b191f0fff38329a37796ef1e8",
+    "skills/README.md": "92bc72ac3cea8e8836c499cf56cb6a5e7e865fcfc54e3424f5c528d352994683",
+    "skills/recall.py": "6baa57b45d55ba3fffbb73adb8b844daa808a8b7b95103ed1d6447fe379b2259",
+    "skills/verifier-shell.py": "6c42ced71361439231c75967d58661248fac2e1309e3f97aa0db33c85892f500",
+    "skills/witness.py": "d1d78d69b74b358f987f4363b1d91dab5c1720ab550425de0f752f28d4083324",
+    "status.py": "1a32963275945667afd6794a39c142abe401165702ad912f8d8eefb2be4820eb",
+    "tests/handoff_scenarios.py": "f1fc3b2048fcba62c7ada09e852a364283e0efd4d70816d9da16b21dc35da8ad",
+    "tests/test_optimizations.py": "914f2c6f1ff3338a4d77190e39067f28ce776168a09d9037d4e4a3e3c67f5f1e",
+    "tests/test_recall.py": "d27f29f7c834709cdbb983b64bf7df75415ab7f130af35255808565a5985b86c",
+    "tests/test_release.py": "f5318ebf95f7b81b19e5ae520855d244fbdd4c25d7b63105a0d7cfe519145904",
+    "tests/test_reliability.py": "023c400b41aa02023a1b7937f3a72d03f07358528c045ca5de0f42006fcddc05",
+    "tests/test_rules.py": "03f2cf883bbd538988f709bf9b9ba81c72e1ec6519648f120f47a5e64e9352ea",
+    "tests/test_sula_vector.py": "5ff2cf01aae65edb5e851c5fa4bfe9a4ae4b562caa7e78895e29aa3a56b5cf59",
+    "tests/test_turn.py": "7d2a0f194270006d90ad555871a9e086359e3b98701e4bb835eb14a7b97b003d",
+    "turn.py": "2db6e6d25f5a078d488056709d5e0582938992ca79d9d1da21715c240e2a870a",
+    "update-from-canonical.sh": "8371b667e5b4a5641e7863e30f1eb9b96c5bcd5580296cbf3d70b6db6cd1b0c1",
+    "upgrade.py": "b2470ff6a75db8568373765d6058c788a73122d6f74ea22456e32b4162893937"
+  },
+  "manifest_version": 1,
+  "tool_version": "1.7.0"
+}

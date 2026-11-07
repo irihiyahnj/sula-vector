@@ -21,8 +21,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable
+from catalog import catalog_for
 
 CONVENTION_VERSION = "1.5"
+TOOL_VERSION = "1.7.0"
 
 TIER_ORDER = ["highest", "invariant", "aesthetic", "discipline", "anti-pattern"]
 PROJECT_TIER = "project"
@@ -58,9 +60,10 @@ RECENT_JUDGMENTS = 10
 TRANSCRIPT_KIND = "transcript"
 
 FILENAME_TIME_RE = re.compile(
-    r"^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2}(?:\.\d{1,6})?)Z(?:--(.*))?$"
+    r"^(\d{4}-\d{2}-\d{2})T(\d{2})[:-](\d{2})[:-](\d{2}(?:\.\d{1,6})?)Z(?:--(.*))?$"
 )
 FRONTMATTER_TIME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$")
+LIST_FIELDS = {"refs", "tags", "topic", "closes", "supersedes", "broken_ref"}
 
 
 def time_key(value: str) -> str:
@@ -222,17 +225,47 @@ def load_report(folder: Path) -> tuple[list[Fragment], list[Problem]]:
         # checksum-mismatched file; it is reported and excluded, never rendered.
         unclosed = text.startswith("---\n") and not meta
         digest = meta.pop("sha256", None)
+        digest_v2 = meta.pop("sha256_v2", None)
+        version = str(meta.get("integrity_version", ""))
+        header_end = text.find("\n---\n", 4)
+        unsigned = ""
+        if header_end >= 0:
+            header, rest = text[:header_end], text[header_end:]
+            unsigned = "\n".join(line for line in header.split("\n")
+                                  if not re.match(r"^sha256(?:_v2)?:", line)) + rest
         if not text.strip():
             torn = "empty file"
         elif unclosed:
             torn = "unclosed header"
         elif digest is not None and digest != hashlib.sha256(body.encode("utf-8")).hexdigest():
             torn = "body does not match sha256"
+        elif version == "2" and not digest_v2:
+            torn = "metadata integrity seal is missing"
+        elif digest_v2 is not None and digest_v2 != hashlib.sha256(unsigned.encode("utf-8")).hexdigest():
+            torn = "metadata or body does not match sha256_v2"
         else:
             torn = ""
         if torn:
             problems.append(Problem("incomplete-fragment", fid, str(path), torn))
             continue
+
+        if version == "2":
+            header_keys = [line.partition(":")[0].strip() for line in text[4:header_end].splitlines()
+                           if line and not line.startswith((" ", "#")) and ":" in line]
+            if len(header_keys) != len(set(header_keys)):
+                problems.append(Problem("invalid-metadata", fid, str(path), "duplicate header field"))
+                continue
+            invalid = [key for key in LIST_FIELDS if key in meta and
+                       (not isinstance(meta[key], list) or
+                        any(not isinstance(x, str) or not x.strip() for x in meta[key]))]
+            if invalid:
+                problems.append(Problem("invalid-metadata", fid, str(path),
+                                        "expected lists of strings: " + ", ".join(sorted(invalid))))
+                continue
+            # Legacy readers strip whitespace; v2 recovers the exact body,
+            # removing only the one framing newline added by the writer.
+            raw_body = text[header_end + 5:]
+            body = raw_body[:-1] if raw_body.endswith("\n") else raw_body
 
         if not meta:
             problems.append(
@@ -283,8 +316,13 @@ def load_report(folder: Path) -> tuple[list[Fragment], list[Problem]]:
             )
             kind = "unknown"
 
+        # Older hand-written scalar values mean one value, never characters.
         refs = meta.get("refs") or []
         tags = meta.get("tags") or []
+        if not isinstance(refs, list):
+            refs = [refs]
+        if not isinstance(tags, list):
+            tags = [tags]
         extra = {
             k: v
             for k, v in meta.items()
@@ -619,6 +657,35 @@ def view_doctor(frags: list[Fragment], problems: list[Problem]) -> dict[str, Any
                 Problem("dangling-ref", f.id, f.path, f"-> {target}").as_dict()
             )
 
+    # Iterative DFS avoids Python's recursion limit for long rule histories.
+    graph = {f.id: [x for x in f.refs + f.id_list("supersedes") + f.id_list("closes") if x in ids]
+             for f in frags}
+    by_id = {f.id: f for f in frags}
+    color: dict[str, int] = {}
+    reported: set[tuple[str, ...]] = set()
+    for origin in graph:
+        if color.get(origin):
+            continue
+        color[origin] = 1
+        path = [origin]
+        stack = [(origin, iter(graph[origin]))]
+        while stack:
+            node, edges = stack[-1]
+            target = next(edges, None)
+            if target is None:
+                stack.pop(); path.pop(); color[node] = 2
+            elif color.get(target) == 1:
+                cycle = path[path.index(target):]
+                key = tuple(sorted(cycle))
+                if key not in reported:
+                    reported.add(key)
+                    found.append(Problem("reference-cycle", node, by_id[node].path,
+                                         " -> ".join(cycle + [target])).as_dict())
+            elif not color.get(target):
+                color[target] = 1
+                path.append(target)
+                stack.append((target, iter(graph[target])))
+
     for f in frags:
         if f.kind == "goal" and not str(f.get("verifier_ref", "")).strip():
             found.append(
@@ -662,7 +729,9 @@ def turn_fragments(frags: Iterable[Fragment], session: str) -> list[Fragment]:
     unsigned ones in the window stay, because nothing can tell whose they are.
     """
     frags = list(frags)
-    start = time_key(session)
+    # New sessions append a random UUID to their original ISO start; older
+    # timestamp-only signatures remain valid.
+    start = time_key(session.split("#", 1)[0])
     for f in frags:
         if f.kind == TRANSCRIPT_KIND and session_of(f) == session:
             start = max(start, time_key(f.time))
@@ -762,7 +831,7 @@ def render_doctor_block(report: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def render_for_agent(frags: list[Fragment], project_name: str = "") -> str:
+def render_for_agent(frags: list[Fragment], project_name: str = "", scopes: list[str] | None = None) -> str:
     transcripts = sum(1 for f in frags if f.kind == TRANSCRIPT_KIND)
     frags = [f for f in frags if f.kind != TRANSCRIPT_KIND]
     superseded = supersession_map(frags)
@@ -771,6 +840,7 @@ def render_for_agent(frags: list[Fragment], project_name: str = "") -> str:
         f"# {project_name} (Sula vector)" if project_name else "# Project context (Sula vector)",
         "",
         f"Convention: v{CONVENTION_VERSION}",
+        f"Tools: v{TOOL_VERSION}",
         f"Fragments: {len(frags)}, latest activity at {activity[-1].time if activity else 'n/a'}",
         "",
     ]
@@ -786,7 +856,34 @@ def render_for_agent(frags: list[Fragment], project_name: str = "") -> str:
         for head in heads:
             lines.append(f"## Rules — follow these; version {head.id}")
             lines.append("")
-            lines.append(head.body.strip())
+            catalog = catalog_for(frags, head)
+            if scopes and len(heads) == 1 and catalog:
+                known = {scope for rec in catalog['rules'] for scope in rec['scope']}
+                unknown = set(scopes) - known
+                if unknown:
+                    lines.append("! Unknown scope(s): " + ', '.join(sorted(unknown)) + "; all rules shown.")
+                    lines.append(head.body.strip())
+                else:
+                    requested = set(scopes) | {'core'}
+                    allowed = {rec['text_hash'] for rec in catalog['rules'] if requested.intersection(rec['scope'])}
+                    from catalog import rule_hash
+                    sheet = []
+                    section = ''
+                    for line in head.body.splitlines():
+                        if line.startswith('## '):
+                            section = line
+                        elif line.startswith('- ') and rule_hash(line) in allowed:
+                            if section:
+                                sheet.extend(['', section])
+                                section = ''
+                            sheet.append(line)
+                    lines.append("Scoped rules: core + " + ', '.join(scopes) + ". Load all additional applicable scopes before acting; use no --scope to see every rule.")
+                    lines.append("Available scopes: " + ', '.join(sorted(known)))
+                    lines.append('\n'.join(sheet).strip())
+            else:
+                if scopes and not catalog:
+                    lines.append("! No complete rule catalog; all rules shown.")
+                lines.append(head.body.strip())
             lines.append("")
     else:
         lines.append("## Rules — no rule sheet yet")
@@ -919,6 +1016,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--ref")
     p.add_argument("--lane", choices=LANES)
     p.add_argument("--for-agent", action="store_true")
+    p.add_argument("--scope", action="append", default=[], help="explicit applicable scope; unknown/unannotated falls back to all rules")
     p.add_argument("--json", action="store_true")
     p.add_argument("--project-name", default="")
     args = p.parse_args(argv)
@@ -934,7 +1032,7 @@ def main(argv: list[str] | None = None) -> int:
         frags = filter_fragments(frags, until=args.until)
 
     if args.for_agent:
-        sys.stdout.write(render_for_agent(frags, args.project_name))
+        sys.stdout.write(render_for_agent(frags, args.project_name, args.scope))
         report = view_doctor(frags, problems)
         if not report["ok"]:
             sys.stdout.write("\n" + render_doctor_block(report))

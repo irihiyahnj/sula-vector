@@ -17,13 +17,16 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from uuid import UUID
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from append import append_fragment, fragment_text
+from coordination import project_lock
 from render import LANE_BY_KIND, LANES, is_symbolic_ref, load_fragments
 
 SLUG_KEEP = re.compile(r"[^a-z0-9]+")
@@ -48,6 +51,7 @@ RESERVED_FIELD_KEYS = {
     "session",
     "no_judgment",
     "topic",
+    "sha256", "sha256_v2", "integrity_version", "turn_id", "idempotency_key", "operation_digest", "redacted",
 }
 
 
@@ -107,8 +111,18 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--done-when", default="", help="goal success condition")
     p.add_argument("--verifier", default="", help="e.g. 'shell: python3 -m unittest ...'")
     p.add_argument("--field", action="append", default=[], metavar="KEY=VALUE")
+    p.add_argument("--body-file", default="", help="read body from file; - reads stdin")
+    p.add_argument("--turn-id", default="", help="UUID of this turn")
+    p.add_argument("--idempotency-key", default="", help="stable key for retries within this session")
     p.add_argument("--dry-run", action="store_true")
     args, extra = p.parse_known_args(argv)
+    if args.idempotency_key and not args.session.strip():
+        p.error("--idempotency-key needs --session")
+    if args.turn_id:
+        try:
+            args.turn_id = str(UUID(args.turn_id))
+        except ValueError:
+            p.error("--turn-id must be a UUID")
 
     # Python <= 3.12's argparse cannot match a trailing optional positional that
     # appears AFTER optionals, so `note.py . --kind decision "body"` loses the
@@ -143,14 +157,24 @@ def main(argv: list[str] | None = None) -> int:
     args.supersedes = items(args.supersedes)
     args.broken_ref = items(args.broken_ref)
 
-    body = args.body.strip()
-    if not body and not sys.stdin.isatty():
-        body = sys.stdin.read().strip()
-    if not body and not args.title:
+    if args.body_file and args.body:
+        p.error("use body or --body-file, not both")
+    try:
+        body = (sys.stdin.read() if args.body_file == '-' else Path(args.body_file).read_text(encoding="utf-8")) if args.body_file else args.body
+        if not body and not args.body_file and not sys.stdin.isatty():
+            body = sys.stdin.read()
+    except (OSError, UnicodeError) as exc:
+        print(f"cannot read body: {exc}", file=sys.stderr)
+        return 2
+    if not body.strip() and not args.title:
         print("nothing to record: give a body or --title", file=sys.stderr)
         return 2
 
     frags = load_fragments(fragments_dir)
+    similar = [f for f in frags if f.kind == args.kind and f.get('session', '') != args.session.strip()
+               and f.body.strip() == body.strip() and body.strip()]
+    if similar:
+        print(f"[sula] possible duplicate from another session: {similar[-1].id} (not merged)", file=sys.stderr)
     existing = {f.id for f in frags}
     unknown = [
         target
@@ -223,6 +247,8 @@ def main(argv: list[str] | None = None) -> int:
         fields["author"] = args.author
     if args.session.strip():
         fields["session"] = args.session.strip()
+    if args.turn_id:
+        fields["turn_id"] = args.turn_id
     if args.done_when:
         fields["done_when"] = args.done_when
     if args.verifier:
@@ -233,8 +259,23 @@ def main(argv: list[str] | None = None) -> int:
         if args.dry_run:
             sys.stdout.write(fragment_text(fields, body or args.title))
             return 0
-        target = append_fragment(fragments_dir, slug, fields, body or args.title, stamp=stamp)
-    except (OSError, ValueError) as exc:
+        if args.idempotency_key:
+            with project_lock(root, "note-idempotency"):
+                semantic = {k: v for k, v in fields.items() if k != 'time'}
+                digest = hashlib.sha256(json.dumps([semantic, body or args.title], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+                previous = [f for f in load_fragments(fragments_dir)
+                            if f.get('session') == args.session.strip() and f.get('idempotency_key') == args.idempotency_key]
+                if previous:
+                    if previous[0].get('operation_digest') != digest:
+                        raise ValueError("idempotency key already used for different content")
+                    print(f"[sula] already recorded (idempotent retry)  {previous[0].id}")
+                    return 0
+                fields['idempotency_key'] = args.idempotency_key
+                fields['operation_digest'] = digest
+                target = append_fragment(fragments_dir, slug, fields, body or args.title, stamp=stamp)
+        else:
+            target = append_fragment(fragments_dir, slug, fields, body or args.title, stamp=stamp)
+    except (OSError, ValueError, RuntimeError) as exc:
         print(f"cannot append fragment: {exc}", file=sys.stderr)
         return 2
 

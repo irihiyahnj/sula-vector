@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import json
 import subprocess
 import sys
 import tempfile
@@ -39,6 +40,35 @@ class RecallTest(unittest.TestCase):
         return subprocess.run([sys.executable, str(RECALL), "--project-root", str(self.root), *query],
                               capture_output=True, text=True)
 
+    def test_rule_term_can_reach_cited_source_without_faking_literal_match(self):
+        source = self.add('2026-01-01T00:00:01.000000Z', 'preference', 'System changes need a prior explanation',
+                          body='Explain side effects before changing system settings.', topic=['safety'])
+        self.add('2026-01-01T00:00:02.000000Z', 'rules', 'current',
+                 body=f'## System\n- Before changing fstab explain effects [{short(source)}]')
+        data = json.loads(self.recall('--json', 'fstab').stdout)
+        self.assertEqual(data['total'], 1)
+        self.assertEqual(data['items'][0]['id'], source)
+        self.assertEqual(data['items'][0]['matched_via_rule'], ['fstab'])
+        self.assertIn('[matched via current rule citation]', self.recall('fstab').stdout)
+        self.assertEqual(json.loads(self.recall('--json', '--topic', 'other', 'fstab').stdout)['total'], 0)
+        self.assertEqual(json.loads(self.recall('--json', '--since', '2026-02-01', 'fstab').stdout)['total'], 0)
+
+    def test_cited_old_rule_sheet_is_labelled_as_provenance(self):
+        old = self.add('2026-01-01T00:00:01.000000Z', 'rules', 'why was selected', body='## Old\n- old policy')
+        self.add('2026-01-01T00:00:02.000000Z', 'rules', 'current', supersedes=[old],
+                 body=f'## Current\n- specialword policy [{short(old)}]')
+        items = json.loads(self.recall('--json', 'specialword').stdout)['items']
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]['id'], old)
+        self.assertEqual(items[0]['status'], 'rule-provenance')
+        self.assertEqual(items[0]['matched_via_rule'], ['specialword'])
+
+    def test_rule_citation_does_not_auto_include_dialogue(self):
+        transcript = self.add('2026-01-01T00:00:01.000000Z', 'transcript', 'private', body='private dialogue')
+        self.add('2026-01-01T00:00:02.000000Z', 'rules', 'current',
+                 body=f'## X\n- specialword [{short(transcript)}]')
+        self.assertEqual(json.loads(self.recall('--json', 'specialword').stdout)['total'], 0)
+
     def test_map_lists_every_standing_record_and_nothing_else(self):
         old = self.add("2026-01-01T00:00:01.000000Z", "decision", "月度交付")
         new = self.add("2026-01-02T00:00:01.000000Z", "correction", "改为双周交付", supersedes=[old])
@@ -53,7 +83,8 @@ class RecallTest(unittest.TestCase):
         lines = run.stdout.splitlines()
         self.assertTrue(lines[0].startswith("# 2 records in force"), lines[0])
         self.assertIn("1 superseded", lines[0])
-        self.assertEqual(len(lines), 3)
+        self.assertEqual(len(lines), 4)
+        self.assertIn("shown 2/2", lines[-1])
         self.assertIn("改为双周交付\n", run.stdout)
         self.assertIn("改为双周交付", self.recall("节奏").stdout)
         self.assertNotIn("交付主题", self.recall("节奏").stdout)
@@ -75,7 +106,9 @@ class RecallTest(unittest.TestCase):
         self.assertIn("交付前先对账  #delivery  #finance", listed)
         self.assertNotIn("办公室搬迁", listed)
         self.assertIn("办公室搬迁", self.recall("--no-topic").stdout)
-        self.assertEqual(self.recall("--topic", "delivery", "月度").returncode, 2)
+        combined = self.recall("--topic", "delivery", "月度")
+        self.assertEqual(combined.returncode, 0)
+        self.assertIn("月度交付", combined.stdout)
         frags, _ = load_report(self.dir)
         boot = render_for_agent(frags)
         self.assertIn("## Topics (3 records in force; count per topic)\ndelivery 2 · finance 1 · (no topic) 1", boot)

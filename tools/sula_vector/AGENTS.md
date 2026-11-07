@@ -130,3 +130,33 @@ cp tools/sula_vector/AGENTS.md new-project/AGENTS.md
 
 The full convention is `docs/sula-vector-convention.md` in the canonical
 repository, https://github.com/irihiyahnj/sula-vector.
+
+## Reliability additions (device build 1.7.0)
+
+Use `status.py .` to distinguish structural checks, maintenance reminders and
+backup evidence; Git HEAD alone does not cover untracked files. Only record a
+new reusable fact, decision, correction, or material status change; use
+`--no-judgment` for ordinary conversation. Do not merge or close records based
+only on matching titles or timestamps. A transcript contains the user's text
+and the reply body; its subsequently printed receipt is not part of that reply.
+
+When the host permits scoped boot and the task scope is known, request all
+applicable scopes with `render.py . --for-agent --scope <scope>`; core rules
+always load and unknown scopes or absent catalogs fall back to all rules.
+When scope is uncertain, run the normal full boot. Scope filtering never
+replaces a host's explicit boot command or higher-priority instructions.
+
+For new sessions, `session.py session` prints the timestamp and a random UUID;
+use that complete value wherever the existing protocol asks for a session.
+`session.py turn` prints an independent turn UUID. Retain the same turn UUID on
+retries and pass `turn.py --turn-id <uuid>`. `note.py --idempotency-key <key>`
+with a session prevents repeated recording of the same operation. Older
+ISO-only sessions and calls without keys remain supported.
+
+Use `note.py --body-file <path>` (or stdin), `rules.py --text-file <path>`
+(or `-` for stdin), and `rules.py --why-file <path>` for literal text without
+shell expansion. Rules are single lines; `set --from` accepts a multiline
+sheet. Before a concurrent rule edit, record the head from `rules.py show`
+and pass `--expect-head <full-id>`; inspect and resolve a conflict explicitly.
+New transcripts are mode 0600 and Git isolation failures stop the write.
+Redaction is heuristic and cannot identify every unlabelled secret.

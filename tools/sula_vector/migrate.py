@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from append import publish
+from upgrade import activate, stage_release, verify_release, dirty_target, incompatible_files
 
 AGENTS_TEMPLATE_DEFAULT = Path(__file__).parent / "AGENTS.md"
 PROTOCOL_HEADING = "# AGENTS.md — Sula Vector"
@@ -41,6 +42,9 @@ TOOLING_FILES = (
     "skills/witness.py",
     "skills/verifier-shell.py",
     "skills/recall.py",
+    "catalog.py", "coordination.py", "session.py", "status.py", "upgrade.py", "release-manifest.json",
+    "tests/handoff_scenarios.py", "tests/test_recall.py", "tests/test_reliability.py",
+    "tests/test_rules.py", "tests/test_sula_vector.py", "tests/test_turn.py", "tests/test_optimizations.py", "tests/test_release.py",
 )
 
 # Tooling earlier releases shipped. An update removes them, because a stale
@@ -357,35 +361,37 @@ def install_tooling(root: Path, canonical_tools: Path) -> dict[str, int]:
     target = root / "tools" / "sula_vector"
     if target.resolve() == canonical_tools.resolve():
         return {"copied": 0, "skipped_self": 1}
-    files = TOOLING_FILES
+    manifest = verify_release(canonical_tools)
+    missing = [rel for rel in TOOLING_FILES if not (canonical_tools / rel).is_file()]
+    if missing:
+        raise ValueError('canonical tooling missing: ' + ', '.join(missing))
+    if dirty_target(root):
+        raise ValueError('uncommitted tooling changes; refusing to overwrite')
+    conflicts = incompatible_files(root, manifest)
+    if conflicts:
+        raise ValueError('unknown tooling modifications: ' + ', '.join(conflicts))
     target.mkdir(parents=True, exist_ok=True)
-    (target / "skills").mkdir(exist_ok=True)
-    copied = 0
-    for rel in files:
-        src = canonical_tools / rel
-        if not src.exists():
-            continue
-        dst = target / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            shutil.copy2(src, dst)
-        except OSError:
-            shutil.copy(src, dst)
-        copied += 1
+    stage = stage_release(root, canonical_tools, manifest, require_fragments=False)
+    copied = len(manifest['files']) + 1
     retired = 0
     for rel in RETIRED_FILES:
-        path = target / rel
+        path = stage / rel
         if path.is_file():
             path.unlink()
             retired += 1
-    for path in sorted((target / "principles").glob("2026-05-23T04-50-00Z--principle-tier-*.md")):
+    for path in sorted((stage / "principles").glob("2026-05-23T04-50-00Z--principle-tier-*.md")):
         path.unlink()
         retired += 1
     for folder in ("hooks", "principles"):
-        path = target / folder
+        path = stage / folder
         if path.is_dir() and not any(p for p in path.iterdir() if p.name != "__pycache__"):
             shutil.rmtree(path)
-    return {"copied": copied, "skipped_self": 0, "retired": retired}
+    try:
+        backup = activate(root, stage)
+    except BaseException:
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
+    return {"copied": copied, "skipped_self": 0, "retired": retired, "backup": str(backup)}
 
 
 def retire_capture_triggers(root: Path) -> list[str]:

@@ -142,3 +142,52 @@ with `dot_clean <folder>` if they bother you.
 `update-from-canonical.sh` / `migrate.py` refresh this folder, remove tooling
 earlier releases shipped, remove capture triggers they installed, and rewrite
 the protocol region of `AGENTS.md`. Existing fragments are never rewritten.
+
+## Reliability and bounded recall (device build 1.7.0)
+
+`render.py . --for-agent` remains conservative and prints all rules. Where a
+complete rule catalog exists, `--scope <name>` prints core rules plus all
+requested scopes and a scope directory; add each applicable scope before
+acting. Missing metadata or unknown scope falls back to the full sheet. Scope
+selection is explicit and must never override a host's boot instructions.
+
+`skills/recall.py --project-root . --topic sula --kind decision --since
+2026-01-01 --limit 20 --offset 0 --json sula` searches within a topic. The
+result reports total, displayed count, next offset, current/historical/dialogue
+status and replacement IDs. A full ID trace deliberately expands the record.
+If a query matches a current rule but not the text of its cited reason, recall
+can include that source and labels the indirect match `matched_via_rule` (JSON)
+or `matched via current rule citation` (text). This does not verify that the
+source proves every claim in the rule; missing citation targets remain missing.
+
+`session.py session` generates an ISO start plus independent UUID; pass that
+whole value to `note.py --session`, `rules.py --session`, and `turn.py --since`.
+Timestamp-only sessions continue to work. `session.py turn` generates a turn
+UUID. Reuse `turn.py --turn-id <uuid>` only when retrying that same turn;
+`note.py --turn-id <uuid> --idempotency-key <operation>` protects explicit
+same-session operation retries. Different content with the same key is an error.
+
+Read note text with `--body-file <path>` or stdin, and rule text with
+`--text-file <path>` or `--text-file -`; `--why-file` accepts a path or `-`.
+Rules remain one line each; a full multiline sheet uses `set --from`. Rule
+writers lock per project and can require `--expect-head <full-id>`. A stale
+same-rule change fails instead of silently overwriting; independent edits are
+rebased when safe. Locking coordinates writers using this release, not old
+programs that ignore the lock.
+
+`status.py . [--json] [--probe-remotes]` separates structural integrity,
+maintenance suggestions, and persistence facts. Git HEAD is not a backup of
+untracked files; absence of a recorded restore test is shown as unknown.
+Transcript Git checks fail closed when Git cannot be inspected, test the exact
+new path and tracked files, and new files are 0600. Redaction is heuristic and
+cannot detect every unlabelled secret. Existing transcript permissions should
+be audited separately; transcript contents stay local.
+
+`update-from-canonical.sh --project-root <root> --canonical <repo> --ref <tag-or-commit> [--check]`
+exports exactly the named commit, validates its release manifest including
+tests, stages the update, then retains a rollback copy. Multiple
+`--project-root` arguments are preflighted as a group; known dirty or unknown
+local tool changes block the group. `--rollback <backup-path>` restores one
+project and retains the replaced version. This operates on tooling only and
+does not delete fragments. A forced process kill between the two directory
+renames may require restoring the named backup manually.

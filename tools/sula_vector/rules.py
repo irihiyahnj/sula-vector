@@ -19,16 +19,23 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import json
+import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from append import append_fragment
-from render import is_symbolic_ref, load_fragments, rules_heads, sheet_problems, sheet_rules
+from render import is_symbolic_ref, load_report, rules_heads, sheet_problems, sheet_rules
+from coordination import project_lock
+from catalog import catalog_for, change_catalog
 
 
 def as_rule(text: str) -> str:
-    text = " ".join(text.split())
+    text = text.strip()
+    if '\n' in text or '\r' in text:
+        raise ValueError("each rule must be one line")
     return text if text.startswith("- ") else f"- {text}"
 
 
@@ -71,7 +78,19 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--why", default="", help="reason for the change; required for every write")
     p.add_argument("--refs", action="append", default=[], help="fragment ids behind this change")
     p.add_argument("--session", default="", help="session start, as passed to turn.py --since")
+    p.add_argument("--expect-head", default="", help="refuse if the current sheet head differs")
+    p.add_argument("--text-file", default="", help="read add/edit text from this file; - reads stdin")
+    p.add_argument("--why-file", default="", help="read the reason from a file; - reads stdin")
+    p.add_argument("--scope", action="append", default=[], help="scope for a new or edited rule; default core")
+    p.add_argument("--last-verified", default="", help="ISO date of actual verification")
     args, extra = p.parse_known_args(argv)
+    if any(not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', s) for s in args.scope):
+        p.error("--scope must be English kebab-case")
+    if args.last_verified:
+        try:
+            datetime.fromisoformat(args.last_verified.replace('Z', '+00:00'))
+        except ValueError:
+            p.error("--last-verified must be an ISO date or timestamp")
     # Python <= 3.12 cannot match a trailing optional positional after options,
     # so `add --section X --why Y "<rule>"` leaves the rule unparsed there.
     if extra:
@@ -80,12 +99,29 @@ def main(argv: list[str] | None = None) -> int:
             p.error("unrecognized arguments: " + " ".join(extra))
         args.text = " ".join(extra)
 
+    if args.text_file and args.text:
+        p.error("use either text or --text-file, not both")
+    if args.why_file and args.why:
+        p.error("use either --why or --why-file, not both")
+    if args.text_file == '-' and args.why_file == '-':
+        p.error("only one input may read stdin")
+    try:
+        if args.text_file:
+            args.text = sys.stdin.read() if args.text_file == '-' else Path(args.text_file).read_text(encoding="utf-8")
+            if '\n' in args.text.rstrip('\n'):
+                raise ValueError("each rule must be one line; use set --from for a multiline sheet")
+        if args.why_file:
+            args.why = sys.stdin.read() if args.why_file == '-' else Path(args.why_file).read_text(encoding="utf-8")
+    except (OSError, UnicodeError, ValueError) as exc:
+        print(f"cannot read input: {exc}", file=sys.stderr)
+        return 2
+
     root = Path(args.project_root).resolve()
     fragments_dir = root / "fragments"
     if not fragments_dir.is_dir():
         print(f"no fragments/ in {root}", file=sys.stderr)
         return 2
-    frags = load_fragments(fragments_dir)
+    frags, problems = load_report(fragments_dir)
     heads = rules_heads(frags)
 
     if args.op == "show":
@@ -102,6 +138,47 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[{f.time}] {f.id}  +{len(after - before)} -{len(before - after)}  {f.get('summary', '')}")
             previous = f.body
         return 0
+
+    initial_heads = heads
+    try:
+        with project_lock(root, "rules"):
+            frags, problems = load_report(fragments_dir)
+            if problems:
+                print("cannot change rules: fragment integrity/load problems; run doctor first", file=sys.stderr)
+                for problem in problems[:10]:
+                    print(f"  {problem.code}: {problem.fragment}: {problem.detail}", file=sys.stderr)
+                return 2
+            return apply_change(args, fragments_dir, frags, initial_heads)
+    except (OSError, RuntimeError) as exc:
+        print(f"cannot lock rule sheet: {exc}", file=sys.stderr)
+        return 2
+
+
+def apply_change(args, fragments_dir, frags, initial_heads) -> int:
+    heads = rules_heads(frags)
+    old_ids = sorted(h.id for h in initial_heads)
+    current_ids = sorted(h.id for h in heads)
+    if args.expect_head and current_ids != [args.expect_head]:
+        expected = next((f.body for f in frags if f.id == args.expect_head), "")
+        current = heads[0].body if len(heads) == 1 else ""
+        print(f"rule head conflict: expected {args.expect_head}, found {', '.join(current_ids) or '(none)'}", file=sys.stderr)
+        print_diff(expected, current)
+        return 2
+    if old_ids != current_ids:
+        old_body = initial_heads[0].body if len(initial_heads) == 1 else ""
+        new_body = heads[0].body if len(heads) == 1 else ""
+        safe_rebase = args.op == 'add' and len(heads) == 1
+        if args.op in {'edit', 'remove'} and len(heads) == len(initial_heads) == 1:
+            try:
+                before = old_body.splitlines()[unique_rule(old_body.splitlines(), args.match)]
+                after = new_body.splitlines()[unique_rule(new_body.splitlines(), args.match)]
+                safe_rebase = before == after
+            except ValueError:
+                safe_rebase = False
+        if not safe_rebase:
+            print("rule head changed while waiting; resolve the conflict explicitly", file=sys.stderr)
+            print_diff(old_body, new_body)
+            return 2
 
     if not args.why.strip():
         print("--why is required: a rule change without its reason cannot be reviewed later", file=sys.stderr)
@@ -160,9 +237,16 @@ def main(argv: list[str] | None = None) -> int:
         fields = {
             "kind": "rules",
             "summary": " ".join(args.why.split()),
+            "reason": args.why,
             "refs": refs,
             "supersedes": [h.id for h in heads],
         }
+        if len(heads) == 1:
+            catalog = catalog_for(frags, heads[0])
+            if catalog:
+                fields['rule_catalog'] = json.dumps(change_catalog(catalog, current, new, args.op,
+                                                      args.match, args.scope, refs, args.last_verified),
+                                                     ensure_ascii=False, separators=(',', ':'))
         if args.session.strip():
             fields["session"] = args.session.strip()
         target = append_fragment(fragments_dir, "rules", fields, new)

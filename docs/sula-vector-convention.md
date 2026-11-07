@@ -8,7 +8,7 @@
 > The same shape works for code projects, governance projects, client-service
 > projects, and creative projects (e.g. video edits).
 
-Convention version: `1.5` (Sula Vector v1.6.0)
+Convention version: `1.5` (Sula Vector v1.7.0)
 
 v1.1 added **derived identity** (id and time come from the filename, never
 from hand-written frontmatter) and **three lanes** (a render-time projection of
@@ -800,7 +800,7 @@ which fields they give meaning to. Bumps are rare. Adding a recommended kind, a
 new view, or a new optional field is **not** a bump — projects add those
 locally without coordination.
 
-Current convention version: `1.5` (Sula Vector v1.6.0, 2026-10-24). Every
+Current convention version: `1.5` (Sula Vector v1.7.0, 2026-11-07). Every
 1.0–1.4 fragment still parses; fields 1.3 no longer reads are ignored. Readers
 must accept the microsecond filenames introduced in 1.2, the `sha256` header
 line, must keep `kind: transcript` out of the boot, and must treat a fragment

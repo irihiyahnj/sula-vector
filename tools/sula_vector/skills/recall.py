@@ -29,8 +29,11 @@ session and inferred, and labelled so, for unsigned ones. Appends nothing.
 from __future__ import annotations
 
 import argparse
+import json
 import re
+import shlex
 import sys
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -241,14 +244,117 @@ def render_trace(frags: list[Fragment], f: Fragment) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def paged(frags, args):
+    assigned = topics_of(frags)
+    words = search_words_of(frags)
+    superseded = supersession_map(frags)
+    by_id = {f.id: f for f in frags}
+    standing_ids = {f.id for f in standing(frags)}
+    # A term may occur in a current rule but not in its cited reason.  Follow
+    # the citation explicitly and disclose that the term matched the rule,
+    # rather than pretending it occurred in the source fragment itself.
+    cited = {}
+    for head in rules_heads(frags):
+        heading = ''
+        for line in head.body.splitlines():
+            if line.startswith('## '):
+                heading = line
+                continue
+            rule_terms = [t for t in args.query if t.casefold() in (heading + ' ' + line).casefold()]
+            if not line.startswith('- ') or not rule_terms:
+                continue
+            tag = RULE_TAGS.search(line)
+            if tag:
+                for prefix in tag.group(1).split():
+                    for f in frags:
+                        if f.kind != TRANSCRIPT_KIND and f.id.startswith(prefix):
+                            cited.setdefault(f.id, set()).update(rule_terms)
+    candidates = []
+    for f in frags:
+        if f.kind == "annotation" or (f.kind == "rules" and f.id not in cited):
+            continue
+        if args.kind and f.kind != args.kind:
+            continue
+        if args.since and time_key(f.time) < time_key(args.since):
+            continue
+        if args.topic and not set(args.topic) & set(assigned[f.id]):
+            continue
+        if args.no_topic and assigned[f.id]:
+            continue
+        if not args.query and f.id not in standing_ids:
+            continue
+        hay = "\n".join([str(f.get("summary", "")), " ".join(words[f.id]), f.kind, f.body]).casefold()
+        direct = [t for t in args.query if t.casefold() in hay]
+        via_rule = [t for t in args.query if t in cited.get(f.id, ()) and t not in direct]
+        matched = [t for t in args.query if t in direct or t in via_rule]
+        if args.query and not matched:
+            continue
+        candidates.append((matched, f, via_rule))
+    if args.query:
+        candidates.sort(key=lambda x: time_key(x[1].time), reverse=True)
+        candidates.sort(key=lambda x: (x[1].kind == TRANSCRIPT_KIND, -len(x[0]),
+                                       x[1].id not in cited, x[1].id in superseded))
+    else:
+        candidates.sort(key=lambda x: (time_key(x[1].time), x[1].id))
+    total = len(candidates)
+    page = candidates[args.offset:args.offset + args.limit]
+    next_offset = args.offset + len(page) if args.offset + len(page) < total else None
+    items = []
+    for matched, f, via_rule in page:
+        status = 'dialogue' if f.kind == TRANSCRIPT_KIND else ('rule-provenance' if f.kind == 'rules' else ('historical' if f.id in superseded else 'current'))
+        items.append({'id': f.id, 'time': f.time, 'kind': f.kind, 'status': status,
+                      'summary': _summarize(f, max_chars=120), 'topics': assigned[f.id],
+                      'matched': matched, 'matched_via_rule': via_rule,
+                      'superseded_by': heads_after(f.id, superseded)})
+    if args.json:
+        print(json.dumps({'total': total, 'shown': len(items), 'offset': args.offset,
+                          'next_offset': next_offset, 'items': items}, ensure_ascii=False, indent=2))
+        return
+    if args.query:
+        nf = sum(f.kind != TRANSCRIPT_KIND for _, f, _ in candidates)
+        nt = total - nf
+        print(f"# {' · '.join(args.query)}: {nf} fragments, {nt} transcripts; most terms first, then in force before superseded, then newest")
+    else:
+        retired = sum(1 for f in frags if lane_of(f) in {"judgment", "direction"}
+                      and f.kind not in {"rules", TRANSCRIPT_KIND, "annotation"}) - len(standing_ids)
+        print(f"# {total} records in force, oldest first; {retired} superseded records")
+    dialogue_header = False
+    for matched, f, via_rule in page:
+        if f.kind == TRANSCRIPT_KIND and not dialogue_header:
+            print(f"## transcripts ({sum(x.kind == TRANSCRIPT_KIND for _, x, _ in candidates)})")
+            dialogue_header = True
+        prefix = f"[{len(matched)}/{len(args.query)} {','.join(matched)}] " if args.query else ""
+        print(prefix + row(f, assigned[f.id]) + ("  [matched via current rule citation]" if via_rule else ""))
+        if f.id in superseded:
+            for head in heads_after(f.id, superseded):
+                print(f"    ↳ superseded; in force now: {row(by_id[head], assigned[head])}")
+    print(f"# shown {len(page)}/{total}; offset {args.offset}" +
+          (f"; next: --offset {next_offset} --limit {args.limit}" if next_offset is not None else ""))
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Recall what a Sula vector already knows.")
     p.add_argument("--project-root", required=True)
     p.add_argument("--topic", action="append", default=[], help="list the records under this topic")
     p.add_argument("--no-topic", action="store_true", help="list the records without a topic")
     p.add_argument("--all", action="store_true", help="list every record in force")
+    p.add_argument("--limit", type=int, default=20, help="results per page (1..1000; default 20)")
+    p.add_argument("--offset", type=int, default=0)
+    p.add_argument("--kind", default="")
+    p.add_argument("--since", default="", help="ISO date/time, inclusive")
+    p.add_argument("--json", action="store_true")
     p.add_argument("query", nargs="*", help="id prefixes to trace, or terms to match")
     args = p.parse_args(argv)
+    if not 1 <= args.limit <= 1000 or args.offset < 0:
+        p.error("--limit must be 1..1000 and --offset nonnegative")
+    if args.since:
+        try:
+            datetime.fromisoformat(args.since.replace('Z', '+00:00'))
+        except ValueError:
+            p.error("--since must be an ISO date or timestamp")
+    args.topic = [x.strip().lower() for x in args.topic]
+    if args.no_topic and args.topic:
+        p.error("--no-topic cannot be combined with --topic")
 
     fragments_dir = Path(args.project_root) / "fragments"
     if not fragments_dir.is_dir():
@@ -256,12 +362,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     frags = load_fragments(fragments_dir)
     listing = bool(args.topic or args.no_topic or args.all)
-    if listing and args.query:
-        p.error("list by topic or query by id/terms, not both")
-    if listing:
-        sys.stdout.write(render_list(frags, args.topic, args.no_topic))
-        return 0
-    if not args.query:
+    if not args.query and not listing and not (args.kind or args.since or args.json):
         sys.stdout.write(render_directory(frags))
         return 0
 
@@ -269,21 +370,45 @@ def main(argv: list[str] | None = None) -> int:
     if prefixes and len(prefixes) != len(args.query):
         p.error("give id prefixes to trace or terms to match, not both")
     if not prefixes:
-        sys.stdout.write(render_terms(frags, args.query))
+        paged(frags, args)
         return 0
-
     shown = topics_of(frags)
+    if args.json:
+        matches = [f for f in frags if any(f.id.startswith(prefix) for prefix in prefixes)
+                   and (not args.topic or set(args.topic) & set(shown[f.id]))
+                   and (not args.no_topic or not shown[f.id])
+                   and (not args.kind or f.kind == args.kind)
+                   and (not args.since or time_key(f.time) >= time_key(args.since))]
+        retired = supersession_map(frags)
+        page = matches[args.offset:args.offset + args.limit]
+        print(json.dumps({'total':len(matches), 'shown':len(page), 'offset':args.offset,
+                          'next_offset':args.offset + len(page) if args.offset + len(page) < len(matches) else None,
+                          'items':[{'id':f.id,'time':f.time,'kind':f.kind,'body':f.body,
+                                    'status':'dialogue' if f.kind == TRANSCRIPT_KIND else 'historical' if f.id in retired else 'current',
+                                    'superseded_by':heads_after(f.id,retired),'topics':shown[f.id]} for f in page]},
+                         ensure_ascii=False,indent=2))
+        return 0
     blocks = []
     for prefix in prefixes:
         hits = [f for f in frags if f.id.startswith(prefix)]
+        if args.topic:
+            hits = [f for f in hits if set(args.topic) & set(shown[f.id])]
+        if args.no_topic:
+            hits = [f for f in hits if not shown[f.id]]
+        if args.kind:
+            hits = [f for f in hits if f.kind == args.kind]
+        if args.since:
+            hits = [f for f in hits if time_key(f.time) >= time_key(args.since)]
         if not hits:
             print(f"no fragment id starts with {prefix}", file=sys.stderr)
             return 1
-        if len({short(f.id) for f in hits}) == 1:
+        if len({short(f.id) for f in hits}) == 1 and len(hits) <= args.limit and not args.offset:
             blocks.extend(render_trace(frags, f) for f in hits)
         else:
             blocks.append(f"# {len(hits)} fragments start with {prefix}; trace one by its full time\n"
-                          + "\n".join(row(f, shown[f.id]) for f in hits) + "\n")
+                          + "\n".join(row(f, shown[f.id]) for f in hits[args.offset:args.offset + args.limit])
+                          + f"\n# shown {len(hits[args.offset:args.offset + args.limit])}/{len(hits)}; offset {args.offset}"
+                          + (f"; next: --offset {args.offset + args.limit} --limit {args.limit}" if args.offset + args.limit < len(hits) else '') + "\n")
     sys.stdout.write("\n".join(blocks))
     return 0
 

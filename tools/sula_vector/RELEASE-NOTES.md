@@ -541,3 +541,22 @@ that matter (cross-LLM, cross-device, byte-stable, principle-enforced). And
 it ships with the discipline to keep it that way.
 
 — v1.0
+
+## Device build 1.7.0 (convention remains 1.5)
+
+Adds v2 metadata-and-body integrity alongside legacy body hashes; process-safe
+rule changes and optional compare-to-head; exact-target Git transcript checks,
+0600 permissions and additional labelled-secret redaction; bounded filtered
+recall; explicit scoped rule catalogs with full fallback; independent session
+and turn identities; safe text files/stdin and idempotency keys; separate
+structure/maintenance/persistence reporting; pinned manifest-verified staged
+updates including tests and rollback. Older fragments remain untouched.
+1.7.0 supersedes that local device build: the hardened upgrade path, rule locking,
+private transcripts and citation-aware recall are now part of the tagged release.
+## 1.7.0 (convention remains 1.5)
+
+Recall follows explicit current-rule citations when query terms appear only in
+the rule, labels the indirect match, respects filters, and does not surface
+dialogue merely because a rule cites it. This cannot repair nonexistent or
+incorrect citations, which require evidence-backed corrections in the vector.
+
