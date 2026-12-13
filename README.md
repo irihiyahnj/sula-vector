@@ -1,3 +1,8 @@
+> [!IMPORTANT]
+> **Sula Vector has been archived and superseded by [Sula Bio Standard Edition](https://github.com/tynvik/sula-bio).**
+>
+> All ongoing development has moved to **[tynvik/sula-bio](https://github.com/tynvik/sula-bio)** (distribution & specification: **[bio.sula.page](https://bio.sula.page)**) — a single static binary written in pure Go standard library implementing `SPEC-1.0` with cryptographic verification, native MCP, and client-agnostic session capture.
+
 # Sula Vector
 
 > **Project memory for AI agents: the rules to follow, and why.**
