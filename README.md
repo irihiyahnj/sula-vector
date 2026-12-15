@@ -1,7 +1,7 @@
 > [!IMPORTANT]
-> **Sula Vector has been archived and superseded by [Sula Bio Standard Edition](https://github.com/tynvik/sula-bio).**
+> **Sula Vector (and early `Sula` `0.12.0`–`v0.18.15`) has been archived and superseded by [Sula Bio Standard Edition](https://github.com/tynvik/sula-bio).**
 >
-> All ongoing development has moved to **[tynvik/sula-bio](https://github.com/tynvik/sula-bio)** (distribution & specification: **[bio.sula.page](https://bio.sula.page)**) — a single static binary written in pure Go standard library implementing `SPEC-1.0` with cryptographic verification, native MCP, and client-agnostic session capture.
+> All ongoing development has moved to **[tynvik/sula-bio](https://github.com/tynvik/sula-bio)** (distribution & specification: **[bio.sula.page](https://bio.sula.page)**; full four-epoch design lineage & 24-year corpus proof: **[Lineage & Production Proof](https://github.com/tynvik/sula-bio#lineage-four-ascents--24-year-production-proof)**) — a single static binary written in pure Go standard library implementing `SPEC-1.0` (`sula-bio/standard@1`) with cryptographic verification, native MCP, and client-agnostic session capture.
 
 # Sula Vector
 
